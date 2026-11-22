@@ -4,12 +4,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from booking.models import (
-    Booking,
-    BarberProfile,
-    ClientProfile,
-    Service,
-)
+from bookings.models import Booking, Service
+from users.models import ClientProfile, BarberProfile
 
 
 class BookingViewTestCase(TestCase):

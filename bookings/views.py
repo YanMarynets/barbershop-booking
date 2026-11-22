@@ -4,23 +4,19 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
 from django.views import generic, View
 from formtools.wizard.views import SessionWizardView
 
-from booking.forms import (
+
+from bookings.forms import (
     FirstStepBookingForm,
     SecondStepBookingForm,
     ThirdStepBookingForm,
     FourthStepBookingForm,
-    UserRegistrationForm,
 )
-from booking.models import BarberProfile, Service, Booking
-from booking.services import (
-    BookingService,
-    InvalidBookingSlotError,
-    SlotIsTakenError,
-)
+from bookings.models import BarberProfile, Service, Booking
+from exceptions.bookings import InvalidBookingSlotError, SlotIsTakenError
+from services.bookings import BookingService
 
 
 class HomeView(generic.TemplateView):
@@ -132,12 +128,6 @@ class BookingCreateView(LoginRequiredMixin, SessionWizardView):
         except SlotIsTakenError:
             messages.error(self.request, "This time slot is already taken")
         return self.render_goto_step("time")
-
-
-class RegisterView(generic.CreateView):
-    form_class = UserRegistrationForm
-    template_name = "registration/register.html"
-    success_url = reverse_lazy("login")
 
 
 class BookingCancellationView(LoginRequiredMixin, View):

@@ -3,18 +3,14 @@ import datetime
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from booking.models import (
-    BarberProfile,
+from bookings.models import (
     Booking,
-    ClientProfile,
     Schedule,
     Service,
 )
-from booking.services import (
-    BookingService,
-    InvalidBookingSlotError,
-    SlotIsTakenError,
-)
+from exceptions.bookings import InvalidBookingSlotError, SlotIsTakenError
+from services.bookings import BookingService
+from users.models import BarberProfile, ClientProfile
 
 
 class TestBookingService(TestCase):

@@ -1,21 +1,7 @@
 import datetime
 
-from django.contrib.auth import get_user_model
-from django.db import transaction
-
-from booking.models import Booking, Schedule, ClientProfile
-
-
-class BookingSlotError(Exception):
-    pass
-
-
-class SlotIsTakenError(BookingSlotError):
-    pass
-
-
-class InvalidBookingSlotError(BookingSlotError):
-    pass
+from exceptions.bookings import InvalidBookingSlotError, SlotIsTakenError
+from bookings.models import Booking, Schedule
 
 
 class BookingService:
@@ -97,25 +83,4 @@ class BookingService:
     def get_barber_available_dates(self, barber):
         dates = self.get_available_dates()
         working_days = barber.schedules.values_list("weekday", flat=True)
-        print("DATES:", dates)
-        print("WORKING DAYS:", list(working_days))
         return [date for date in dates if date.weekday() in working_days]
-
-
-class UserService:
-    User = get_user_model()
-
-    def create_client(
-        self, username, email, password, first_name, last_name, phone_number
-    ):
-        with transaction.atomic():
-            user = self.User.objects.create_user(
-                username=username,
-                email=email,
-                password=password,
-                first_name=first_name,
-                last_name=last_name,
-                phone_number=phone_number,
-            )
-            ClientProfile.objects.create(user=user)
-            return user

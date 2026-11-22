@@ -1,54 +1,6 @@
-from django.conf import settings
-from django.contrib.auth.models import AbstractUser
-from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import UniqueConstraint
 
-phone_validator = RegexValidator(
-    regex=r"^0\d{9}$",
-    message="Phone number must contain exactly 10 digits.",
-)
-
-
-class User(AbstractUser):
-    class UserRoles(models.TextChoices):
-        BARBER = "B", "Barber"
-        CLIENT = "C", "Client"
-
-    phone_number = models.CharField(
-        max_length=10, unique=True, validators=[phone_validator]
-    )
-    role = models.CharField(
-        max_length=1, choices=UserRoles.choices, default=UserRoles.CLIENT
-    )
-
-    def __str__(self):
-        return f"{self.username}"
-
-
-class BarberProfile(models.Model):
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="barber",
-    )
-    bio = models.TextField(null=True, blank=True)
-    photo = models.ImageField(upload_to="barbers/", blank=True, null=True)
-    is_active = models.BooleanField(default=True)
-
-    def __str__(self):
-        return f"{self.user}"
-
-
-class ClientProfile(models.Model):
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="client",
-    )
-
-    def __str__(self):
-        return f"{self.user}"
+from users.models import BarberProfile, ClientProfile
 
 
 class Service(models.Model):
@@ -80,13 +32,12 @@ class Schedule(models.Model):
 
     class Meta:
         constraints = [  # noqa: RUF012
-            UniqueConstraint(
+            models.UniqueConstraint(
                 fields=["weekday", "barber"],
                 name="unique_schedule",
             )
         ]
         ordering = ["weekday"]  # noqa: RUF012
-
 
     def __str__(self):
         return (
