@@ -1,13 +1,12 @@
 from django.urls import path
 
-from booking.views import (
+from bookings.views import (
     HomeView,
     BarberListView,
     BarberDetailView,
     ServiceListView,
     BookingListView,
     BookingCreateView,
-    RegisterView,
     BookingCancellationView,
     BarberBookingListView,
     BookingStatusUpdateView,
@@ -41,5 +40,4 @@ urlpatterns = [
     path(
         "booking/create/", BookingCreateView.as_view(), name="booking-create"
     ),
-    path("register/", RegisterView.as_view(), name="register"),
 ]

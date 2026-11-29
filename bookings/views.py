@@ -1,26 +1,24 @@
 import datetime
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+)
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
 from django.views import generic, View
 from formtools.wizard.views import SessionWizardView
 
-from booking.forms import (
+
+from bookings.forms import (
     FirstStepBookingForm,
     SecondStepBookingForm,
     ThirdStepBookingForm,
     FourthStepBookingForm,
-    UserRegistrationForm,
 )
-from booking.models import BarberProfile, Service, Booking
-from booking.services import (
-    BookingService,
-    InvalidBookingSlotError,
-    SlotIsTakenError,
-)
+from bookings.models import BarberProfile, Service, Booking
+from exceptions.bookings import InvalidBookingSlotError, SlotIsTakenError
+from services.bookings import BookingService
 
 
 class HomeView(generic.TemplateView):
@@ -58,28 +56,48 @@ class BookingListView(LoginRequiredMixin, generic.ListView):
     template_name = "booking/booking_list.html"
 
     def get_queryset(self):
-        return Booking.objects.filter(
-            client=self.request.user.client,
-            status=Booking.BookingStatus.CONFIRMED,
+        return (
+            Booking.objects
+            .filter(
+                client__user=self.request.user,
+                status=Booking.BookingStatus.CONFIRMED,
+            )
+            .select_related(
+                "barber__user",
+                "service",
+            )
         )
 
 
 class BarberBookingListView(
-    LoginRequiredMixin, UserPassesTestMixin, generic.ListView
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    generic.ListView,
 ):
     model = Booking
     template_name = "booking/barber_booking_list.html"
+    permission_required = "bookings.view_booking"
+    raise_exception = True
 
     def get_queryset(self):
-        return Booking.objects.filter(
-            barber=self.request.user.barber
-        ).order_by("start_at")
+        return (
+            Booking.objects
+            .filter(barber__user=self.request.user)
+            .select_related(
+                "client__user",
+                "service",
+            )
+            .order_by("start_at")
+        )
 
-    def test_func(self):
-        return self.request.user.role == get_user_model().UserRoles.BARBER
 
-
-class BookingCreateView(LoginRequiredMixin, SessionWizardView):
+class BookingCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    SessionWizardView
+):
+    permission_required = "bookings.add_booking"
+    raise_exception = True
     template_name = "booking/booking_create.html"
     form_list = [
         ("barber", FirstStepBookingForm),
@@ -134,12 +152,6 @@ class BookingCreateView(LoginRequiredMixin, SessionWizardView):
         return self.render_goto_step("time")
 
 
-class RegisterView(generic.CreateView):
-    form_class = UserRegistrationForm
-    template_name = "registration/register.html"
-    success_url = reverse_lazy("login")
-
-
 class BookingCancellationView(LoginRequiredMixin, View):
     def post(self, request, pk):
         booking = Booking.objects.get(pk=pk, client=request.user.client)
@@ -149,13 +161,15 @@ class BookingCancellationView(LoginRequiredMixin, View):
         return redirect("booking:booking-list")
 
 
-class BookingStatusUpdateView(LoginRequiredMixin, UserPassesTestMixin, View):
+class BookingStatusUpdateView(
+    LoginRequiredMixin, PermissionRequiredMixin, View
+):
+    permission_required = "bookings.change_booking"
+    raise_exception = True
+
     def post(self, request, pk):
         booking = Booking.objects.get(pk=pk, barber=request.user.barber)
         status = request.POST["status"]
         booking.status = status
         booking.save()
         return redirect("booking:barber-booking-list")
-
-    def test_func(self):
-        return self.request.user.role == get_user_model().UserRoles.BARBER

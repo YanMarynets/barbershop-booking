@@ -1,15 +1,9 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import Group
 
-from booking.models import (
-    Schedule,
-    ClientProfile,
-    BarberProfile,
-    Booking,
-    Service,
-)
-
+from users.models import ClientProfile, BarberProfile
 
 User = get_user_model()
 
@@ -71,46 +65,9 @@ class BarberProfileAdmin(admin.ModelAdmin):
         "user__last_name",
     )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
 
-@admin.register(Service)
-class ServiceAdmin(admin.ModelAdmin):
-    list_display = (
-        "name",
-        "price",
-        "duration_minutes",
-        "is_active",
-    )
-    list_filter = ("is_active",)
-    search_fields = ("name",)
-
-
-@admin.register(Schedule)
-class ScheduleAdmin(admin.ModelAdmin):
-    list_display = ("barber", "weekday", "start_time", "end_time")
-    list_filter = ("weekday", "barber")
-
-
-@admin.register(Booking)
-class BookingAdmin(admin.ModelAdmin):
-    list_display = (
-        "client",
-        "barber",
-        "service",
-        "start_at",
-        "status",
-        "created_at",
-    )
-    list_filter = (
-        "status",
-        "barber",
-        "service",
-    )
-    search_fields = (
-        "client__user__username",
-        "client__user__first_name",
-        "client__user__last_name",
-        "barber__user__username",
-        "service__name",
-    )
-    ordering = ("-start_at",)
-    readonly_fields = ("created_at",)
+        if not change:
+            group = Group.objects.get(name="barbers")
+            obj.user.groups.add(group)

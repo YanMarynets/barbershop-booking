@@ -20,15 +20,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get (
+SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "django-insecure-%!ed&c)jaoe^%3z^&43o250a8%^d9s&az^e@9+w+99db%36@w%"
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -38,7 +35,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "booking",
+    "bookings",
+    "users",
     "crispy_forms",
     "crispy_bootstrap4",
     "django_extensions",
@@ -95,7 +93,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-AUTH_USER_MODEL = "booking.User"
+AUTH_USER_MODEL = "users.User"
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
@@ -138,3 +136,5 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+PHONENUMBER_DB_FORMAT = "E164"
