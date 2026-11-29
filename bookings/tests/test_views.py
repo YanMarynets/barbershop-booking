@@ -1,6 +1,7 @@
 import datetime
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
@@ -22,6 +23,9 @@ class BookingViewTestCase(TestCase):
             phone_number="0671111111",
             role=get_user_model().UserRoles.BARBER,
         )
+
+        self.user_client.groups.add(Group.objects.get(name="clients"))
+        self.barber_user.groups.add(Group.objects.get(name="barbers"))
 
         self.client_profile = ClientProfile.objects.create(
             user=self.user_client
@@ -45,6 +49,8 @@ class TestBookingListView(BookingViewTestCase):
             password="testpass123",
             phone_number="0677654321",
         )
+
+        self.other_user.groups.add(Group.objects.get(name="clients"))
 
         self.other_client_profile = ClientProfile.objects.create(
             user=self.other_user
@@ -99,6 +105,8 @@ class TestBarberBookingListView(BookingViewTestCase):
             phone_number="0677654321",
             role=get_user_model().UserRoles.BARBER,
         )
+
+        self.other_barber_user.groups.add(Group.objects.get(name="barbers"))
 
         self.other_barber = BarberProfile.objects.create(
             user=self.other_barber_user
@@ -191,3 +199,19 @@ class TestBookingStatusUpdateView(BookingViewTestCase):
             booking.status,
             Booking.BookingStatus.COMPLETED,
         )
+
+
+class TestBookingCreateView(BookingViewTestCase):
+    def test_client_can_access_booking_creation(self):
+        self.client.force_login(self.user_client)
+
+        response = self.client.get(reverse("booking:booking-create"))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_barber_cannot_access_booking_creation(self):
+        self.client.force_login(self.barber_user)
+
+        response = self.client.get(reverse("booking:booking-create"))
+
+        self.assertEqual(response.status_code, 403)
