@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db import transaction
 
 from users.models import ClientProfile
@@ -20,4 +21,8 @@ class UserService:
                 phone_number=phone_number,
             )
             ClientProfile.objects.create(user=user)
+
+            group = Group.objects.get(name="clients")
+            user.groups.add(group)
+
             return user
